@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use BayRNR, please cite the accompanying papers."
+title: "BayRNR: Bayesian quasinormal-mode fits to numerical-relativity ringdowns"
+authors:
+  - family-names: Dyer
+    given-names: Richard
+  - family-names: Moore
+    given-names: Christopher J.
+license: MIT
+preferred-citation:
+  type: article
+  title: "Quasinormal modes from numerical relativity with Bayesian inference"
+  authors:
+    - family-names: Dyer
+      given-names: Richard
+    - family-names: Moore
+      given-names: Christopher J.
+  year: 2025
+  identifiers:
+    - type: other
+      value: "arXiv:2510.11783"
+references:
+  - type: article
+    title: "Quasinormal mode content of binary black hole ringdowns"
+    authors:
+      - family-names: Dyer
+        given-names: Richard
+      - family-names: Moore
+        given-names: Christopher J.
+    year: 2025
+    identifiers:
+      - type: other
+        value: "arXiv:2510.13954"

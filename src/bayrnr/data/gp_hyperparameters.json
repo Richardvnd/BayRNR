@@ -1,0 +1,170 @@
+{
+ "strain": {
+  "WN": {
+   "rules": {
+    "sigma_max": "multiply"
+   },
+   "values": {
+    "sigma_max": 0.20294461292163857
+   }
+  },
+  "GP": {
+   "rules": {
+    "sigma_max": "multiply",
+    "period": "multiply"
+   },
+   "values": {
+    "sigma_max": 5.517601498993699,
+    "period": 1.608100776477014
+   }
+  },
+  "GPC": {
+   "rules": {
+    "sigma_max": "multiply",
+    "period": "multiply",
+    "length_scale_2": "multiply",
+    "period_2": "multiply",
+    "a": "replace"
+   },
+   "values": {
+    "sigma_max": 5.521858768823072,
+    "period": 1.6081809500330122,
+    "length_scale_2": 1.1638302796088862,
+    "period_2": 1.619069746378898,
+    "a": 0.9988026392953017
+   }
+  },
+  "GPCOS": {
+   "rules": {
+    "sigma_max": "multiply",
+    "period": "multiply"
+   },
+   "values": {
+    "sigma_max": 3.6326025085335063,
+    "period": 5.36604507700236
+   }
+  },
+  "GPROT": {
+   "rules": {
+    "sigma_max": "multiply",
+    "period": "multiply"
+   },
+   "values": {
+    "sigma_max": 3.4920807548659485,
+    "period": 3.1878646338582786
+   }
+  }
+ },
+ "news": {
+  "WN": {
+   "rules": {
+    "sigma_max": "multiply"
+   },
+   "values": {
+    "sigma_max": 0.20202315621798156
+   }
+  },
+  "GP": {
+   "rules": {
+    "sigma_max": "multiply",
+    "period": "multiply"
+   },
+   "values": {
+    "sigma_max": 6.916479343926145,
+    "period": 1.6788343847045542
+   }
+  },
+  "GPC": {
+   "rules": {
+    "sigma_max": "multiply",
+    "period": "multiply",
+    "length_scale_2": "multiply",
+    "period_2": "multiply",
+    "a": "replace"
+   },
+   "values": {
+    "sigma_max": 8.284721939608271,
+    "period": 1.9606616770810164,
+    "length_scale_2": 0.42018154614064435,
+    "period_2": 1.0019425388052339,
+    "a": 0.11597773524099814
+   }
+  },
+  "GPCOS": {
+   "rules": {
+    "sigma_max": "multiply",
+    "period": "multiply"
+   },
+   "values": {
+    "sigma_max": 3.8748449020578133,
+    "period": 5.986744643719862
+   }
+  },
+  "GPROT": {
+   "rules": {
+    "sigma_max": "multiply",
+    "period": "multiply"
+   },
+   "values": {
+    "sigma_max": 4.78598033420183,
+    "period": 2.606016649947168
+   }
+  }
+ },
+ "psi4": {
+  "WN": {
+   "rules": {
+    "sigma_max": "multiply"
+   },
+   "values": {
+    "sigma_max": 0.19031816565801465
+   }
+  },
+  "GP": {
+   "rules": {
+    "sigma_max": "multiply",
+    "period": "multiply"
+   },
+   "values": {
+    "sigma_max": 6.4913508308296635,
+    "period": 1.7270960691077044
+   }
+  },
+  "GPC": {
+   "rules": {
+    "sigma_max": "multiply",
+    "period": "multiply",
+    "length_scale_2": "multiply",
+    "period_2": "multiply",
+    "a": "replace"
+   },
+   "values": {
+    "sigma_max": 11.061772515854749,
+    "period": 2.1531481923995175,
+    "length_scale_2": 0.9575962015493968,
+    "period_2": 1.0013400196903546,
+    "a": 0.11379034751766393
+   }
+  },
+  "GPCOS": {
+   "rules": {
+    "sigma_max": "multiply",
+    "period": "multiply"
+   },
+   "values": {
+    "sigma_max": 3.7668123976655834,
+    "period": 3.9997624237632565
+   }
+  },
+  "GPROT": {
+   "rules": {
+    "sigma_max": "multiply",
+    "period": "multiply"
+   },
+   "values": {
+    "sigma_max": 5.857096277883185,
+    "period": 2.5778513982420717
+   }
+  }
+ }
+}

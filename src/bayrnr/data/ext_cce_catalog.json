@@ -1,0 +1,54 @@
+{
+ "0001": {
+  "record": "10783245",
+  "preferred_radius": 292
+ },
+ "0002": {
+  "record": "10783515",
+  "preferred_radius": 261
+ },
+ "0003": {
+  "record": "10783526",
+  "preferred_radius": 250
+ },
+ "0004": {
+  "record": "10783534",
+  "preferred_radius": 236
+ },
+ "0005": {
+  "record": "10783547",
+  "preferred_radius": 274
+ },
+ "0006": {
+  "record": "10783566",
+  "preferred_radius": 273
+ },
+ "0007": {
+  "record": "10783575",
+  "preferred_radius": 270
+ },
+ "0008": {
+  "record": "10783582",
+  "preferred_radius": 305
+ },
+ "0009": {
+  "record": "10783596",
+  "preferred_radius": 270
+ },
+ "0010": {
+  "record": "10783609",
+  "preferred_radius": 235
+ },
+ "0011": {
+  "record": "10783616",
+  "preferred_radius": 222
+ },
+ "0012": {
+  "record": "10783631",
+  "preferred_radius": 223
+ },
+ "0013": {
+  "record": "10783640",
+  "preferred_radius": 237
+ }
+}

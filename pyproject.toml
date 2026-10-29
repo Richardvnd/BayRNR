@@ -1,0 +1,68 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bayrnr"
+version = "0.1.0"
+description = "Fast Bayesian quasinormal-mode fitting of numerical-relativity ringdowns with Gaussian-process noise models"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+  { name = "Richard Dyer", email = "richard.dyer@ast.cam.ac.uk" },
+  { name = "Christopher J. Moore", email = "christopher.moore@ast.cam.ac.uk" },
+]
+keywords = ["gravitational waves", "ringdown", "quasinormal modes", "numerical relativity", "bayesian", "gaussian process"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Scientific/Engineering :: Astronomy",
+  "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+  "numpy>=1.24",
+  "scipy>=1.11",
+  "jax>=0.4.30",
+  "qnm>=0.4.3",
+  "sxs>=2024.0",
+  "spherical>=1.0",
+  "h5py>=3.8",
+  "emcee>=3.1",
+  "tqdm>=4.60",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib>=3.7", "corner>=2.2"]
+superrest = ["scri>=2022.9"]
+dev = ["pytest>=7", "ruff>=0.4", "build", "twine", "jupyter", "nbconvert", "matplotlib>=3.7", "corner>=2.2"]
+
+[project.urls]
+Homepage = "https://github.com/Richardvnd/BayRNR"
+Issues = "https://github.com/Richardvnd/BayRNR/issues"
+Paper = "https://arxiv.org/abs/2510.11783"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bayrnr"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/bayrnr", "tests", "README.md", "LICENSE", "CITATION.cff"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E741", "B905", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "network: test downloads data from the internet",
+  "slow: test takes more than a few seconds",
+]
