@@ -133,10 +133,10 @@ effective number of samples becomes too small.
 `examples/demo.ipynb` is a short introduction: loading a waveform, fitting, noise models, start-time sweeps and mode
 selection.
 
-## Changes from `bgp_qnm_fits`
+## Relation to `bgp_qnm_fits`
 
-BayRNR replaces [`bgp_qnm_fits`](https://github.com/BGP-QNM-FITS/bgp_qnm_fits). It reproduces its posteriors to
-~1e-6 relative accuracy, is 25–300× faster, and fixes several bugs.
+BayRNR is the successor to [`bgp_qnm_fits`](https://github.com/BGP-QNM-FITS/bgp_qnm_fits), the code used for the
+two papers. It reproduces its posteriors to ~1e-6 relative accuracy and is 25–300× faster.
 
 ## Citation
 
