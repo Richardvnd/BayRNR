@@ -260,7 +260,7 @@ def test_prior2_weights_do_not_overflow(injection):
 
 def test_select_look_elsewhere_threshold(injection):
     cands = [(2, 2, n, 1) for n in range(5)] + [(3, 2, n, 1) for n in range(3)] + [(2, 2, 0, -1)]
-    kw = dict(t0=T0, K=injection["sigma"] ** 2, final_fit=False, progress_bar=False)
+    kw = dict(t0=T0, K=injection["sigma"] ** 2, threshold=0.9, final_fit=False, progress_bar=False)
     sel = bayrnr.select(injection["wf"], cands, look_elsewhere=True, **kw)
     assert sorted(sel.modes) == sorted(injection["modes"])
     for step in sel.history:
@@ -292,3 +292,37 @@ def test_select_prune(injection):
     assert all(
         step.get("removed") for step in pruned.history[len(pruned.history) - (len(forward.modes) - len(pruned.modes)) :]
     )
+
+
+def test_reweight(injection):
+    res = bayrnr.fit(injection["wf"], injection["modes"], t0=T0, K=injection["sigma"] ** 2, num_samples=4000)
+    # a broad Gaussian factor on Re C_220 leaves most samples effective and shifts nothing much
+    mild = res.reweight(lambda r: -0.5 * ((r.samples[:, 0] - res.mean[0]) / (10 * np.std(r.samples[:, 0]))) ** 2)
+    assert mild.ess > 3000 and mild.samples.shape == res.samples.shape
+    assert np.allclose(np.mean(mild.samples, axis=0), res.mean, atol=5 * np.sqrt(np.diag(res.covariance)) / 20)
+    # a cut keeping only the upper tail of Re C_220 triggers the warning
+    cut = np.where(res.samples[:, 0] > np.quantile(res.samples[:, 0], 0.99), 0.0, -np.inf)
+    with pytest.warns(bayrnr.BayRNRWarning, match="effective samples"):
+        tail = res.reweight(cut)
+    assert np.all(tail.samples[:, 0] > np.quantile(res.samples[:, 0], 0.99))
+    with pytest.raises(ValueError, match="one value per sample"):
+        res.reweight(np.zeros(3))
+
+
+def test_set_mixing(injection):
+    quad = (2, 1, 0, 1, 2, 1, 0, 1)
+    kw = dict(t0=T0, K=injection["sigma"] ** 2, num_samples=0)
+    modes = injection["modes"] + [quad]
+    explicit = bayrnr.fit(injection["wf"], modes, mixing="BI", **kw)
+    assert bayrnr.get_mixing() == "C"
+    try:
+        bayrnr.set_mixing("BI")
+        implicit = bayrnr.fit(injection["wf"], modes, **kw)
+        assert np.allclose(implicit.terms.mu, explicit.terms.mu)
+        r_ls = bayrnr.ls.fit(injection["wf"], modes, T0)
+        r_ls_bi = bayrnr.ls.fit(injection["wf"], modes, T0, mixing="BI")
+        assert np.allclose(r_ls["C"], r_ls_bi["C"])
+        with pytest.raises(ValueError):
+            bayrnr.set_mixing("E")
+    finally:
+        bayrnr.set_mixing("C")

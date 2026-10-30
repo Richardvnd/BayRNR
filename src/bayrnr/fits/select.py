@@ -256,7 +256,7 @@ def select(
     T: float = 100.0,
     *,
     modes=(),
-    threshold: float = 0.9,
+    threshold: float = 0.9999,
     look_elsewhere: bool = False,
     prune: bool = False,
     candidate_type: str = "sequential",
@@ -270,7 +270,7 @@ def select(
     times=None,
     kind: str | None = None,
     t0_method: str = "closest",
-    mixing: str = "C",
+    mixing: str | None = None,
     final_fit: bool = True,
     seed: int = 0,
     progress_bar: bool = True,
@@ -288,7 +288,8 @@ def select(
     modes : list, optional
         Modes that are always in the model (the search starts from these).
     threshold : float
-        Minimum significance S (between 0 and 1) for a mode to be added.
+        Minimum significance S (between 0 and 1) for a mode to be added. The default 0.9999 (a ~4 sigma detection) is
+        the value used in arXiv:2510.13954.
     look_elsewhere : bool
         Correct the threshold for the number of candidates tried at each step: the best of ``k`` eligible candidates
         must exceed ``threshold**(1/k)``. Without the correction, an absent mode passes a single test with
@@ -323,7 +324,7 @@ def select(
         raise ValueError("Give at least one candidate mode.")
     if not 0 < threshold < 1:
         raise ValueError("threshold is a significance and must lie between 0 and 1.")
-    check_mixing(mixing, initial + candidates)
+    mixing = check_mixing(mixing, initial + candidates)
     probe = core.build_terms(candidates, inputs.spherical_modes, inputs.chif, inputs.Mf, mixing, derivatives=False)
     hidden = [str(m) for m in hidden_modes(probe)]
     if hidden:

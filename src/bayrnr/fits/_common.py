@@ -12,7 +12,7 @@ from scipy.optimize import minimize
 from tqdm.auto import tqdm
 
 from .. import core
-from ..mixing import PRESCRIPTIONS, warn_default_prescription
+from ..mixing import resolve_mixing
 from ..modes import parse_spherical_mode
 from ..noise import WhiteNoise, as_noise
 from ..waveform import as_waveform
@@ -52,10 +52,8 @@ def resolve_inputs(data, times, Mf, chif, kind, spherical_modes) -> Inputs:
 
 
 def check_mixing(mixing, modes):
-    if mixing not in PRESCRIPTIONS:
-        raise ValueError(f"mixing must be one of {PRESCRIPTIONS} (got {mixing!r}).")
-    if mixing == "C" and any(m.kind == "nonlinear" for m in modes):
-        warn_default_prescription()
+    """Resolve ``mixing`` (``None`` means the package default, see :func:`bayrnr.set_mixing`) and validate it."""
+    return resolve_mixing(mixing, modes)
 
 
 def t0_list(t0):

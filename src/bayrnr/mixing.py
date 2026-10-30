@@ -33,7 +33,7 @@ from . import kerr
 from ._config import BayRNRWarning
 from .modes import Mode
 
-__all__ = ["mixing_coefficient", "mixing_derivative", "PRESCRIPTIONS", "SUPPORTED_CUBIC"]
+__all__ = ["mixing_coefficient", "mixing_derivative", "set_mixing", "get_mixing", "PRESCRIPTIONS", "SUPPORTED_CUBIC"]
 
 PRESCRIPTIONS = ("C", "BI", "BII", "D")
 
@@ -46,6 +46,37 @@ SUPPORTED_CUBIC = {
 _FD_STEP = 1e-6
 _L_MAX_B = 8  # truncation of the l-sums in the B and D prescriptions
 _warned_default = False
+_default_prescription = "C"
+_user_chose = False
+
+
+def set_mixing(prescription: str) -> None:
+    """Set the mixing prescription used for nonlinear QNMs when a function is called without ``mixing=...``.
+
+    ``bayrnr.set_mixing("BI")`` makes every subsequent fit (Bayesian and least squares) use prescription BI; an
+    explicit ``mixing=...`` argument still takes precedence.
+    """
+    global _default_prescription, _user_chose
+    if prescription not in PRESCRIPTIONS:
+        raise ValueError(f"Unknown mixing prescription {prescription!r}; choose from {PRESCRIPTIONS}.")
+    _default_prescription = prescription
+    _user_chose = True
+
+
+def get_mixing() -> str:
+    """The mixing prescription used when none is given (``"C"`` unless changed with :func:`set_mixing`)."""
+    return _default_prescription
+
+
+def resolve_mixing(mixing, modes=()) -> str:
+    """``mixing`` itself, or the package default for ``None`` (warning once if the default "C" is used implicitly)."""
+    if mixing is None:
+        mixing = _default_prescription
+        if not _user_chose and any(getattr(m, "kind", None) == "nonlinear" for m in modes):
+            warn_default_prescription()
+    if mixing not in PRESCRIPTIONS:
+        raise ValueError(f"mixing must be one of {PRESCRIPTIONS} (got {mixing!r}).")
+    return mixing
 
 
 def warn_default_prescription():
@@ -55,7 +86,7 @@ def warn_default_prescription():
         warnings.warn(
             "Nonlinear QNMs are using the default 'C' mode-mixing prescription (the Kerr spheroidal harmonic at the "
             "summed frequency, projected onto spherical harmonics). Pass mixing='BI', 'BII' or 'D' to change this "
-            "for quadratic modes.",
+            "for quadratic modes (or set it once with bayrnr.set_mixing).",
             BayRNRWarning,
             stacklevel=3,
         )

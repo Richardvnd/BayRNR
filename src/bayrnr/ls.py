@@ -34,6 +34,7 @@ import numpy as np
 from scipy.optimize import minimize
 
 from . import core
+from .mixing import get_mixing
 from .modes import parse_mode, parse_modes, parse_spherical_mode
 from .noise import as_noise
 from .waveform import Waveform, as_waveform
@@ -302,7 +303,10 @@ def _resolve(data, times, spherical_modes, Mf, chif, need_remnant=True):
 
 
 def _model_terms(modes, spherical_modes, chif, Mf, mixing):
-    """(omega (P,), mu (S, P)); ``mixing=None`` means no mixing (mu = 1), as in qnmfits' single-mode fits."""
+    """(omega (P,), mu (S, P)); ``mixing=None`` means no mixing (mu = 1), as in qnmfits' single-mode fits, and
+    ``"default"`` the package-wide prescription (:func:`bayrnr.set_mixing`)."""
+    if mixing == "default":
+        mixing = get_mixing()
     if not modes:
         return np.zeros(0, complex), np.zeros((len(spherical_modes), 0), complex)
     if mixing is None:
@@ -344,7 +348,7 @@ def _result(win, b, sph, labels, names, omega, mu, C, model, res, mm, rank, T, m
 
 
 def fit(data, modes, t0, T=100.0, *, Mf=None, chif=None, spherical_modes=None, times=None, K=None,
-        t0_method: str = "geq", mixing: str | None = "C"):  # fmt: skip
+        t0_method: str = "geq", mixing: str | None = "default"):  # fmt: skip
     """Least-squares QNM fit, equivalent to ``qnmfits.multimode_ringdown_fit``, for one or many start times.
 
     Parameters
@@ -366,8 +370,8 @@ def fit(data, modes, t0, T=100.0, *, Mf=None, chif=None, spherical_modes=None, t
         The mismatch is always the unweighted qnmfits one.
     t0_method : {"geq", "closest"}
     mixing : {"C", "BI", "BII", "D"} or None
-        Mixing prescription (``None``: every mode enters every spherical mode with coefficient 1, as in
-        ``qnmfits.ringdown_fit``).
+        Mixing prescription for nonlinear QNMs (default: "C", or the one set with :func:`bayrnr.set_mixing`).
+        ``None``: every mode enters every spherical mode with coefficient 1, as in ``qnmfits.ringdown_fit``.
 
     Returns
     -------
@@ -420,7 +424,7 @@ def _weighted(win, omega, mu, noise, sph):
 
 
 def mismatch_t0(data, modes, t0, T=100.0, *, Mf=None, chif=None, spherical_modes=None, times=None,
-                t0_method: str = "geq", mixing: str | None = "C") -> np.ndarray:  # fmt: skip
+                t0_method: str = "geq", mixing: str | None = "default") -> np.ndarray:  # fmt: skip
     """Mismatch of the least-squares fit for every start time in ``t0`` (``qnmfits.mismatch_t0_array``).
 
     ``T`` may be an array of the same length as ``t0``. Much faster than calling :func:`fit` repeatedly.
@@ -433,7 +437,7 @@ def mismatch_t0(data, modes, t0, T=100.0, *, Mf=None, chif=None, spherical_modes
 
 
 def mismatch_grid(data, modes, t0, Mf, chif, T=100.0, *, spherical_modes=None, times=None, t0_method: str = "geq",
-                  mixing: str | None = "C") -> np.ndarray:  # fmt: skip
+                  mixing: str | None = "default") -> np.ndarray:  # fmt: skip
     """Mismatch on a grid of remnant masses and spins, shape ``(len(Mf), len(chif))`` (``mismatch_M_chi_grid``)."""
     wf, sph, _, _ = _resolve(data, times, spherical_modes, None, None, need_remnant=False)
     parsed = parse_modes(modes)
@@ -450,7 +454,7 @@ def mismatch_grid(data, modes, t0, Mf, chif, T=100.0, *, spherical_modes=None, t
 
 
 def frequency_grid(data, omega_re, omega_im, t0, T=100.0, *, modes=(), Mf=None, chif=None, spherical_modes=None,
-                   times=None, t0_method: str = "geq", mixing: str | None = "C") -> np.ndarray:  # fmt: skip
+                   times=None, t0_method: str = "geq", mixing: str | None = "default") -> np.ndarray:  # fmt: skip
     """Mismatch of fits with ``modes`` plus one free frequency, on a grid of complex frequencies.
 
     Returns shape ``(len(omega_im), len(omega_re))`` (as ``qnmfits.mismatch_omega_grid``). With several spherical
@@ -471,7 +475,7 @@ def frequency_grid(data, omega_re, omega_im, t0, T=100.0, *, modes=(), Mf=None, 
 
 
 def remnant_fit(data, modes, t0, T=100.0, *, Mf=None, chif=None, spherical_modes=None, times=None,
-                t0_method: str = "geq", mixing: str | None = "C", method: str = "Nelder-Mead"):  # fmt: skip
+                t0_method: str = "geq", mixing: str | None = "default", method: str = "Nelder-Mead"):  # fmt: skip
     """Remnant mass and spin minimising the mismatch, and their distance from the true values.
 
     Equivalent to ``qnmfits.calculate_epsilon``: starts from (and measures epsilon relative to) ``Mf``, ``chif``.
@@ -544,7 +548,7 @@ _log_mm_hess = jax.jit(jax.hessian(_log_residual))
 
 
 def freefrequency(data, free_modes, t0, T=100.0, *, modes=(), free_mixing: bool = False, Mf=None, chif=None,
-                  spherical_modes=None, times=None, t0_method: str = "geq", mixing: str | None = "C",
+                  spherical_modes=None, times=None, t0_method: str = "geq", mixing: str | None = "default",
                   method: str = "trust-exact", warm_start: bool = True, options=None):  # fmt: skip
     """Least-squares fit with any number of free complex frequencies, for one or many start times.
 

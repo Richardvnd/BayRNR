@@ -56,6 +56,7 @@ __all__ = [
     "GPNoise",
     "as_noise",
     "cce_gp",
+    "sxs_gp",
     "pretrained_hyperparameters",
     "available_pretrained",
 ]
@@ -422,6 +423,50 @@ def cce_gp(
         raise ValueError("Give Mf and chif (the remnant mass and spin), or attach them to the waveform.")
     residual = get_residuals(main, lower, align_modes=align_modes, **(residual_kwargs or {}))
     return GPNoise.from_residual(residual, Mf, chif, kind=kind or main.kind, kernel=kernel, **kwargs)
+
+
+def sxs_gp(
+    name: str,
+    kind: str = "news",
+    kernel: str = "GP",
+    levels=None,
+    align_modes=((2, 2), (3, 3), (2, 1), (4, 4)),
+    load_kwargs=None,
+    **kwargs,
+) -> GPNoise:
+    """Noise model for any simulation in the SXS catalog, from its two highest resolutions.
+
+    Loads both resolutions with :func:`bayrnr.load_sxs` and calls :func:`cce_gp` (the pooled hyperparameters trained
+    on the CCE catalog). Fit the highest resolution, i.e. ``bayrnr.load_sxs(name, kind=kind)``.
+
+    Parameters
+    ----------
+    name : str
+        SXS location, e.g. ``"SXS:BBH:0305"``.
+    kind : {"strain", "news", "psi4"}
+    kernel : {"GP", "GProt", "GPcos", "GPc", "WN"}
+    levels : (int, int), optional
+        The two resolutions to use (default: the two highest).
+    load_kwargs : dict, optional
+        Passed to :func:`bayrnr.load_sxs` (and ``sxs.load``).
+    **kwargs
+        Passed to :func:`cce_gp`.
+    """
+    import sxs
+
+    from .cce import load_sxs
+
+    load_kwargs = dict(load_kwargs or {})
+    if levels is None:
+        levels = sorted(sxs.load(name).lev_numbers)[-2:]
+        if len(levels) < 2:
+            raise ValueError(f"{name} has fewer than two resolutions ({levels}); a GP noise model needs two.")
+    lo, hi = (load_sxs(f"{name}/Lev{lev}", kind=kind, **load_kwargs) for lev in sorted(levels))
+    t_end = min(hi.times[-1], lo.times[-1], 300.0) - 1.0
+    kwargs.setdefault("floor_window", (min(250.0, t_end - 40.0), np.inf))
+    residual_kwargs = {"t_end": t_end, **kwargs.pop("residual_kwargs", {})}
+    align = [lm for lm in align_modes if lm in hi and lm in lo]
+    return cce_gp(hi, lo, kind=kind, kernel=kernel, align_modes=align, residual_kwargs=residual_kwargs, **kwargs)
 
 
 def as_noise(K, spherical_modes=None) -> Noise:

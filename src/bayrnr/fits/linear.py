@@ -111,7 +111,7 @@ def fit(
     times=None,
     kind: str | None = None,
     t0_method: str = "closest",
-    mixing: str = "C",
+    mixing: str | None = None,
     refine_remnant: bool = False,
     num_samples: int = _config.DEFAULT_NUM_SAMPLES,
     lite: bool = False,
@@ -145,8 +145,9 @@ def fit(
         Which (l, m) modes of the data to fit (default: all modes in the data).
     t0_method : {"closest", "geq"}
         How the window start is chosen on the sample grid (see :meth:`bayrnr.Waveform.window`).
-    mixing : {"C", "BI", "BII", "D"}
-        Mode-mixing prescription for nonlinear QNMs (see :mod:`bayrnr.mixing`).
+    mixing : {"C", "BI", "BII", "D"}, optional
+        Mode-mixing prescription for nonlinear QNMs (see :mod:`bayrnr.mixing`). Defaults to "C", or to the
+        prescription set with :func:`bayrnr.set_mixing`.
     refine_remnant : bool
         Linearise about the least-squares best-fit (Mf, chif) instead of the given values (slower).
     num_samples : int
@@ -183,7 +184,7 @@ def map_fit(
     times=None,
     kind: str | None = None,
     t0_method: str = "closest",
-    mixing: str = "C",
+    mixing: str | None = None,
     refine_remnant: bool = False,
     num_samples: int = _config.DEFAULT_NUM_SAMPLES,
     lite: bool = False,
@@ -209,7 +210,7 @@ def map_fit(
 def _fit_many(data, modes, mapped, t0, T, Mf, chif, K, include_Mf, include_chif, spherical_modes, times, kind,
               t0_method, mixing, refine, num_samples, lite, seed, progress_bar):  # fmt: skip
     inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes)
-    check_mixing(mixing, list(modes) + list(mapped))
+    mixing = check_mixing(mixing, list(modes) + list(mapped))
     t0s, single = t0_list(t0)
     results = [
         _fit_one(inputs, modes, mapped, t, T, K, include_chif, include_Mf, t0_method, mixing, refine, num_samples,

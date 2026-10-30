@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import warnings
 
 import numpy as np
@@ -10,7 +11,31 @@ from ._config import DEFAULT_QUANTILES, BayRNRWarning
 from .modes import parse_mode
 from .noise import WhiteNoise
 
-__all__ = ["FitResult", "mismatch", "log_bayes_factor", "weighted_quantile", "significance_from_gaussian"]
+__all__ = [
+    "FitResult",
+    "mismatch",
+    "log_bayes_factor",
+    "weighted_quantile",
+    "significance_from_gaussian",
+    "effective_sample_size",
+]
+
+
+def effective_sample_size(weights) -> float:
+    """Kish effective number of samples ``(sum w)^2 / sum w^2`` of a set of importance weights."""
+    w = np.asarray(weights, float)
+    return float(np.sum(w) ** 2 / np.sum(w**2))
+
+
+def _warn_low_ess(ess: float, n: int, min_ess=None, what: str = "Importance reweighting"):
+    min_ess = max(100.0, 0.1 * n) if min_ess is None else min_ess
+    if ess < min_ess:
+        warnings.warn(
+            f"{what} leaves only {ess:.0f} effective samples out of {n}; the reweighted posterior is unreliable. "
+            "Draw more samples (num_samples=...) or use a target closer to the original posterior.",
+            BayRNRWarning,
+            stacklevel=3,
+        )
 
 
 def weighted_quantile(values, quantiles, weights=None):
@@ -139,6 +164,7 @@ class FitResult:
         self.mixing = kw.get("mixing")
         self.chi2_reference = kw.get("chi2_reference")
         self.extra = kw.get("extra", {})
+        self.ess = kw.get("ess")
 
     # ------------------------------------------------------------------------------------------------------------------
     # Labels and indexing
@@ -226,8 +252,44 @@ class FitResult:
     @property
     def n_effective(self) -> float:
         """Effective number of samples after Prior-2 reweighting (Eq. 10)."""
-        w = self.prior2_weights
-        return float(np.sum(w) ** 2 / np.sum(w**2))
+        return effective_sample_size(self.prior2_weights)
+
+    def reweight(self, log_weights, min_ess: float | None = None, seed: int = 0) -> FitResult:
+        """Importance-reweight the posterior samples, e.g. to change the prior or add a likelihood term.
+
+        Parameters
+        ----------
+        log_weights : array or callable
+            Log importance weights, one per sample (e.g. ``log(new prior / old prior)``). A callable is called with
+            this result and must return that array, e.g. ``lambda r: -np.sum(np.log(r.amplitudes), axis=1)``.
+        min_ess : float, optional
+            Warn (:class:`BayRNRWarning`) if the effective number of samples falls below this. Default: 10% of the
+            samples (at least 100).
+        seed : int
+            Seed for the resampling.
+
+        Returns
+        -------
+        FitResult
+            A copy whose ``samples`` are drawn (with replacement) from the reweighted posterior, so quantiles, corner
+            plots and the amplitude methods use the new posterior; ``ess`` is the effective number of samples. The
+            analytic mean, covariance, significances and evidence still describe the original posterior.
+        """
+        samples = self._require_samples()
+        log_w = np.asarray(log_weights(self) if callable(log_weights) else log_weights, float)
+        if log_w.shape != (len(samples),):
+            raise ValueError(f"log_weights must have one value per sample ({len(samples)}), got shape {log_w.shape}.")
+        if not np.any(np.isfinite(log_w)):
+            raise ValueError("All importance weights are zero (or not finite).")
+        w = np.exp(log_w - np.max(log_w[np.isfinite(log_w)]))
+        w[~np.isfinite(w)] = 0.0
+        ess = effective_sample_size(w)
+        _warn_low_ess(ess, len(samples), min_ess)
+        idx = np.random.default_rng(seed).choice(len(samples), size=len(samples), p=w / np.sum(w))
+        out = copy.copy(self)
+        out.samples = samples[idx]
+        out.ess = ess
+        return out
 
     def quantiles(self, q=DEFAULT_QUANTILES, prior: int = 1, amplitudes=None) -> dict:
         """Quantiles of ``|C|`` for every mode: ``{q: array(n_amplitudes)}``.
@@ -237,6 +299,8 @@ class FitResult:
         """
         values = self.amplitudes if amplitudes is None else np.abs(amplitudes)
         weights = None if prior == 1 else self.prior2_weights
+        if weights is not None:
+            _warn_low_ess(effective_sample_size(weights), len(weights), what="Reweighting to prior 2")
         table = weighted_quantile(values, q, weights)
         return {float(qi): table[i] for i, qi in enumerate(np.atleast_1d(q))}
 

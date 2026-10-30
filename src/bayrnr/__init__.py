@@ -45,6 +45,7 @@ from .fits.linear import fit, map_fit
 from .fits.nonlinear import MCMCResult, freefrequency, tail_fit
 from .fits.select import SelectResult, select
 from .io import load, save
+from .mixing import get_mixing, set_mixing
 from .modes import Mode, parse_mode
 from .noise import DiagonalNoise, GPNoise, MatrixNoise, WhiteNoise
 from .results import FitResult, log_bayes_factor, mismatch
@@ -86,5 +87,7 @@ __all__ = [
     "gp_training",
     "kerr",
     "mixing",
+    "set_mixing",
+    "get_mixing",
     "BayRNRWarning",
 ]

@@ -301,7 +301,7 @@ def freefrequency(
     times=None,
     kind: str | None = None,
     t0_method: str = "closest",
-    mixing: str = "C",
+    mixing: str | None = None,
     amplitude_width=0.1,
     frequency_range=(0.9, 1.1),
     damping_range=(0.9, 1.1),
@@ -346,7 +346,7 @@ def freefrequency(
     if not target.is_qnm:
         raise ValueError("free_mode must be a QNM label.")
     modes = [m for m in parse_modes(modes) if m.label != target.label]
-    check_mixing(mixing, modes + [target])
+    mixing = check_mixing(mixing, modes + [target])
     t0s, single = t0_list(t0)
     burn_in = nsteps // 4 if burn_in is None else int(burn_in)
     out = []
@@ -443,7 +443,7 @@ def tail_fit(
     times=None,
     kind: str | None = None,
     t0_method: str = "closest",
-    mixing: str = "C",
+    mixing: str | None = None,
     amplitude: complex | list | None = None,
     tail_time: float | list | None = None,
     tail_index: float | list | None = None,
@@ -480,7 +480,7 @@ def tail_fit(
     missing = [lm for lm in tails if lm not in inputs.spherical_modes]
     if missing:
         raise ValueError(f"Tail modes {missing} are not among the fitted spherical modes {inputs.spherical_modes}.")
-    check_mixing(mixing, modes)
+    mixing = check_mixing(mixing, modes)
     t0s, single = t0_list(t0)
     burn_in = nsteps // 4 if burn_in is None else int(burn_in)
 
