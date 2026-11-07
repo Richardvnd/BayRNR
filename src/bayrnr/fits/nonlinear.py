@@ -378,15 +378,16 @@ def _freefrequency_one(inputs, target, modes, t0, T, K, include_chif, include_Mf
     data = np.asarray(window.data)
     if free_mixing:
         guesses = []
+        B0 = np.asarray(core.bases(window, terms)[0])
         for s in range(S):
-            cols = [np.exp(-1j * omega0 * t)] + [np.exp(-1j * w * t) for w in terms.omega]
+            cols = [np.exp(-1j * omega0 * t)] + list(B0[s])
             C, *_ = np.linalg.lstsq(np.array(cols).T, data[s], rcond=None)
             guesses.append(C[0])
         names_re = [f"Re A({l},{m})" for l, m in inputs.spherical_modes]
         names_im = [f"Im A({l},{m})" for l, m in inputs.spherical_modes]
     else:
         full = core.build_terms([target] + modes, inputs.spherical_modes, inputs.chif, inputs.Mf, mixing)
-        B0 = core.bases(window.t, full.omega, full.mu, full.dmu_dchi)[0]
+        B0 = core.bases(window, full)[0]
         guesses = [core.least_squares_amplitudes(B0, data)[0]]
         names_re, names_im = ["Re A"], ["Im A"]
 

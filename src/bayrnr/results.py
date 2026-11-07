@@ -7,6 +7,7 @@ import warnings
 
 import numpy as np
 
+from . import core
 from ._config import DEFAULT_QUANTILES, BayRNRWarning
 from .modes import parse_mode
 from .noise import WhiteNoise
@@ -314,10 +315,12 @@ class FitResult:
         With ``t_ref = 0`` (the peak) this generalises the old ``decay_corrected`` option (which only corrected
         the magnitude). Frequencies are linearised per sample when chif/Mf are free.
         """
+        dt = t_ref - self.t0
+        gauss = np.exp(-core.gdw_rate(self.terms) * (self.t0 * dt + dt**2 / 2))  # 1 except for GDWs
         if samples:
             omega = self.omega_samples()
-            return self.amplitude_samples * np.exp(-1j * omega * (t_ref - self.t0))
-        return self.mean_amplitudes * np.exp(-1j * self.terms.omega * (t_ref - self.t0))
+            return self.amplitude_samples * np.exp(-1j * omega * dt) * gauss
+        return self.mean_amplitudes * np.exp(-1j * self.terms.omega * dt) * gauss
 
     def strain_amplitudes(self, samples: bool = True) -> np.ndarray:
         """Convert amplitudes fitted to the news or psi4 into strain-domain amplitudes.

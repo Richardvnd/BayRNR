@@ -86,7 +86,7 @@ def _next_candidates(current, candidates, n_included, candidate_type, n_max):
             parents_are_candidates = all(c in candidate_labels for c in mode.components)
             if not parents_are_candidates or all(c in current_labels for c in mode.components):
                 add(mode)
-        elif mode.kind in ("constant", "custom"):
+        elif mode.kind in ("constant", "custom", "gdw"):
             add(mode)
     return eligible
 
@@ -112,7 +112,7 @@ def _select_one(inputs, initial, candidates, t0, T, K, include_chif, include_Mf,
     # estimated from a least-squares fit with every initial and candidate mode.
     window, _ = window_for(inputs, terms_all, t0, T, t0_method, K)
     # Bases and their whitened versions for every mode are computed once and re-used by every trial model.
-    B_all = core.bases(window.t, terms_all.omega, terms_all.mu, terms_all.dmu_dchi)
+    B_all = core.bases(window, terms_all)
     W_all = tuple(np.asarray(window.whiten_bases(x)) for x in B_all)
     B_all = tuple(np.asarray(x) for x in B_all)
     Wd = window.whiten(window.data)

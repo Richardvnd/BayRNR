@@ -326,3 +326,19 @@ def test_set_mixing(injection):
             bayrnr.set_mixing("E")
     finally:
         bayrnr.set_mixing("C")
+
+
+def test_gdw_recovered_at_any_start_time():
+    """A QNM plus the Gaussian direct wave (defined relative to the peak) is fitted exactly from any t0."""
+    times = np.arange(-20, 60, 0.1)
+    s = times / MF
+    gdw = bayrnr.parse_mode((2, 2, "GDWnews"))
+    w_p, _ = bayrnr.core.gdw_frequency(gdw, CHIF, 1.0)
+    h_gdw = np.exp(-1j * w_p * s - bayrnr.core.GDW["GDWnews"][2] * s**2 / 2)  # amplitude 1 at the peak
+    h = 0.5 * kerr.mu(2, 2, 2, 2, 0, 1, CHIF) * np.exp(-1j * kerr.omega(2, 2, 0, 1, CHIF, MF) * times) + 0.3j * h_gdw
+    wf = bayrnr.Waveform(times, {(2, 2): h}, Mf=MF, chif=CHIF, kind="news")
+    for t0 in (-5.0, 10.0):
+        res = bayrnr.fit(wf, [(2, 2, 0, 1), gdw], t0=t0, T=30, K=1e-6, num_samples=0, lite=True)
+        assert np.allclose(res.amplitudes_at(0.0, samples=False), [0.5, 0.3j], atol=1e-8)
+    with pytest.raises(NotImplementedError):
+        bayrnr.fit(wf, [gdw], t0=0, K=1e-6, include_Mf=True, num_samples=0)

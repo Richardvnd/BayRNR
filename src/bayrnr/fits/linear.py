@@ -32,7 +32,7 @@ def _nonlinear_model(ref: core.Terms, mean, include_chif, include_Mf, inputs, mo
     if not (0 <= chif < 1) or Mf <= 0:
         return None
     terms = core.build_terms(modes, inputs.spherical_modes, chif, Mf, mixing, mapped, derivatives=False)
-    B0 = core.bases(window.t, terms.omega, terms.mu, terms.dmu_dchi)[0]
+    B0 = core.bases(window, terms)[0]
     C = mean[:k:2] + 1j * mean[1:k:2]
     return jnp.einsum("p,spn->sn", C, B0)
 

@@ -75,7 +75,7 @@ def progress(iterable, show, desc):
 def residual_white_noise(inputs, terms, t0, T, t0_method):
     """White noise with per-mode variance estimated from the residual of a least-squares fit."""
     unit = core.make_window(inputs.waveform, inputs.spherical_modes, t0, T, t0_method, WhiteNoise(1.0))
-    B0, _, _ = core.bases(unit.t, terms.omega, terms.mu, terms.dmu_dchi)
+    B0, _, _ = core.bases(unit, terms)
     C = core.least_squares_amplitudes(B0, unit.data)
     r = np.asarray(unit.data) - np.einsum("p,spn->sn", C, np.asarray(B0))
     # Re and Im are modelled as independent with this variance, so E|r|^2 = 2 var.
@@ -134,8 +134,10 @@ def check_visible(terms, spherical_modes):
 
 def linear_posterior(window, terms, include_chif, include_Mf, B=None, W=None, Wd=None) -> Linear:
     """Gaussian posterior of the linearised model. ``B``/``W`` (bases, whitened bases) can be passed to reuse them."""
+    if include_Mf and np.any(core.gdw_rate(terms)):
+        raise NotImplementedError("GDW terms are not yet linearised in Mf; fit with include_Mf=False.")
     if B is None:
-        B = core.bases(window.t, terms.omega, terms.mu, terms.dmu_dchi)
+        B = core.bases(window, terms)
     if W is None:
         W = tuple(window.whiten_bases(x) for x in B)
     if Wd is None:
@@ -162,7 +164,7 @@ def refine_remnant(inputs, modes, t0, T, t0_method, mixing, mapped=()):
         if not (0 <= chif < 0.999 and Mf > 0):
             return 1.0
         terms = core.build_terms(modes, inputs.spherical_modes, chif, Mf, mixing, mapped, derivatives=False)
-        B0 = np.asarray(core.bases(window.t, terms.omega, terms.mu, terms.dmu_dchi)[0])
+        B0 = np.asarray(core.bases(window, terms)[0])
         C = core.least_squares_amplitudes(B0, data)
         model = np.einsum("p,spn->sn", C, B0)
         num = np.abs(np.vdot(model, data))

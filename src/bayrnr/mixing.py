@@ -176,7 +176,7 @@ def _mu_B(ell: int, m: int, components: tuple, chif: float, prescription: str) -
 
 def _value(sph, mode: Mode, chif: float, prescription: str) -> complex:
     ell, m = sph
-    if mode.kind in ("constant", "custom"):
+    if mode.kind in ("constant", "custom", "gdw"):
         return 1.0 + 0.0j if (ell, m) == mode.ell_m else 0.0j
     if mode.kind == "qnm":
         lp, mp, n, p = mode.components[0]
@@ -196,7 +196,7 @@ def mixing_coefficient(sph, mode: Mode, chif: float, prescription: str = "C") ->
 def mixing_derivative(sph, mode: Mode, chif: float, prescription: str = "C") -> complex:
     """Derivative of :func:`mixing_coefficient` with respect to the remnant spin."""
     ell, m = sph
-    if mode.kind in ("constant", "custom"):
+    if mode.kind in ("constant", "custom", "gdw"):
         return 0.0j
     if mode.kind == "qnm":
         lp, mp, n, p = mode.components[0]

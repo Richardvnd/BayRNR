@@ -305,6 +305,8 @@ def _resolve(data, times, spherical_modes, Mf, chif, need_remnant=True):
 def _model_terms(modes, spherical_modes, chif, Mf, mixing):
     """(omega (P,), mu (S, P)); ``mixing=None`` means no mixing (mu = 1), as in qnmfits' single-mode fits, and
     ``"default"`` the package-wide prescription (:func:`bayrnr.set_mixing`)."""
+    if any(m.kind == "gdw" for m in modes):
+        raise NotImplementedError("GDW terms are not supported by bayrnr.ls yet; use bayrnr.fit.")
     if mixing == "default":
         mixing = get_mixing()
     if not modes:

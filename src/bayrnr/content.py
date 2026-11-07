@@ -31,6 +31,8 @@ def _row_key(mode):
         return (l, m), n, p == 1
     if mode.kind == "nonlinear":
         return mode.ell_m, 100, True
+    if mode.kind == "gdw":
+        return mode.ell_m, 300, True  # own key: string labels do not sort against custom-frequency floats
     return mode.ell_m, 200, True  # constants and custom frequencies
 
 
