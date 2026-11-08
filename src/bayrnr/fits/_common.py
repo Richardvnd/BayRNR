@@ -26,9 +26,10 @@ class Inputs:
     spherical_modes: list
     Mf: float
     chif: float
+    t_peak: float = 0.0
 
 
-def resolve_inputs(data, times, Mf, chif, kind, spherical_modes) -> Inputs:
+def resolve_inputs(data, times, Mf, chif, kind, spherical_modes, t_peak=0.0) -> Inputs:
     """Convert the user's data into a Waveform and fill in defaults, with helpful errors."""
     if spherical_modes is not None:
         if isinstance(spherical_modes, tuple) and len(spherical_modes) == 2 and isinstance(spherical_modes[0], int):
@@ -48,7 +49,7 @@ def resolve_inputs(data, times, Mf, chif, kind, spherical_modes) -> Inputs:
     missing = [lm for lm in spherical_modes if lm not in wf]
     if missing:
         raise KeyError(f"Spherical modes {missing} are not in the data (available: {wf.spherical_modes}).")
-    return Inputs(wf, spherical_modes, Mf, chif)
+    return Inputs(wf, spherical_modes, Mf, chif, float(t_peak))
 
 
 def check_mixing(mixing, modes):
@@ -74,7 +75,8 @@ def progress(iterable, show, desc):
 
 def residual_white_noise(inputs, terms, t0, T, t0_method):
     """White noise with per-mode variance estimated from the residual of a least-squares fit."""
-    unit = core.make_window(inputs.waveform, inputs.spherical_modes, t0, T, t0_method, WhiteNoise(1.0))
+    unit = core.make_window(inputs.waveform, inputs.spherical_modes, t0, T, t0_method, WhiteNoise(1.0),
+                            inputs.t_peak)  # fmt: skip
     B0, _, _ = core.bases(unit, terms)
     C = core.least_squares_amplitudes(B0, unit.data)
     r = np.asarray(unit.data) - np.einsum("p,spn->sn", C, np.asarray(B0))
@@ -89,7 +91,8 @@ def window_for(inputs, terms, t0, T, t0_method, K):
     noise_model = (
         residual_white_noise(inputs, terms, t0, T, t0_method) if isinstance(K, str) and K == "residual" else as_noise(K)
     )
-    return core.make_window(inputs.waveform, inputs.spherical_modes, t0, T, t0_method, noise_model), noise_model
+    window = core.make_window(inputs.waveform, inputs.spherical_modes, t0, T, t0_method, noise_model, inputs.t_peak)
+    return window, noise_model
 
 
 @dataclass
@@ -156,7 +159,8 @@ def linear_posterior(window, terms, include_chif, include_Mf, B=None, W=None, Wd
 
 def refine_remnant(inputs, modes, t0, T, t0_method, mixing, mapped=()):
     """Least-squares (mismatch-minimising) remnant mass and spin, used as the linearisation point if requested."""
-    window = core.make_window(inputs.waveform, inputs.spherical_modes, t0, T, t0_method, WhiteNoise(1.0))
+    window = core.make_window(inputs.waveform, inputs.spherical_modes, t0, T, t0_method, WhiteNoise(1.0),
+                              inputs.t_peak)  # fmt: skip
     data = np.asarray(window.data)
 
     def mismatch(x):

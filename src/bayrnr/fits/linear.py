@@ -67,6 +67,7 @@ def _fit_one(
     return FitResult(
         t0=t0,
         T=T,
+        t_peak=inputs.t_peak,
         kind=inputs.waveform.kind,
         terms=terms,
         spherical_modes=inputs.spherical_modes,
@@ -117,6 +118,7 @@ def fit(
     lite: bool = False,
     seed: int = 0,
     progress_bar: bool = True,
+    t_peak: float = 0.0,
 ):
     """Bayesian QNM fit with an analytic Gaussian posterior (Sec. II of arXiv:2510.11783).
 
@@ -148,6 +150,9 @@ def fit(
     mixing : {"C", "BI", "BII", "D"}, optional
         Mode-mixing prescription for nonlinear QNMs (see :mod:`bayrnr.mixing`). Defaults to "C", or to the
         prescription set with :func:`bayrnr.set_mixing`.
+    t_peak : float
+        Time of the peak of the (2,2) strain on the data's clock (default 0, i.e. data with t = 0 at the peak).
+        Only Gaussian direct-wave terms (``"GDWnews"``/``"GDWstrain"``) depend on it.
     refine_remnant : bool
         Linearise about the least-squares best-fit (Mf, chif) instead of the given values (slower).
     num_samples : int
@@ -165,7 +170,7 @@ def fit(
     if not modes:
         raise ValueError("Give at least one mode to fit.")
     return _fit_many(data, modes, (), t0, T, Mf, chif, K, include_Mf, include_chif, spherical_modes, times, kind,
-                     t0_method, mixing, refine_remnant, num_samples, lite, seed, progress_bar)  # fmt: skip
+                     t0_method, mixing, refine_remnant, num_samples, lite, seed, progress_bar, t_peak)  # fmt: skip
 
 
 def map_fit(
@@ -190,6 +195,7 @@ def map_fit(
     lite: bool = False,
     seed: int = 0,
     progress_bar: bool = True,
+    t_peak: float = 0.0,
 ):
     """Fit with the mode mixing of ``mapped_modes`` left free.
 
@@ -204,12 +210,12 @@ def map_fit(
     mapped_labels = {m.label for m in mapped}
     modes = [m for m in parse_modes(modes) if m.label not in mapped_labels]
     return _fit_many(data, modes, mapped, t0, T, Mf, chif, K, include_Mf, include_chif, spherical_modes, times, kind,
-                     t0_method, mixing, refine_remnant, num_samples, lite, seed, progress_bar)  # fmt: skip
+                     t0_method, mixing, refine_remnant, num_samples, lite, seed, progress_bar, t_peak)  # fmt: skip
 
 
 def _fit_many(data, modes, mapped, t0, T, Mf, chif, K, include_Mf, include_chif, spherical_modes, times, kind,
-              t0_method, mixing, refine, num_samples, lite, seed, progress_bar):  # fmt: skip
-    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes)
+              t0_method, mixing, refine, num_samples, lite, seed, progress_bar, t_peak=0.0):  # fmt: skip
+    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes, t_peak)
     mixing = check_mixing(mixing, list(modes) + list(mapped))
     t0s, single = t0_list(t0)
     results = [

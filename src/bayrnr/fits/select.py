@@ -274,6 +274,7 @@ def select(
     final_fit: bool = True,
     seed: int = 0,
     progress_bar: bool = True,
+    t_peak: float = 0.0,
     **fit_kwargs,
 ):
     """Build up the mode content of the model one mode at a time, keeping modes that are significant.
@@ -317,7 +318,7 @@ def select(
     Other parameters are as in :func:`bayrnr.fit`. Returns a :class:`SelectResult`, or for an array of t0 a
     :class:`bayrnr.ModeContent` (a list of SelectResult with summaries and the mode-content plot).
     """
-    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes)
+    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes, t_peak)
     initial = parse_modes(modes)
     candidates = parse_modes(candidate_modes)
     if not candidates:
@@ -340,7 +341,8 @@ def select(
             result.fit = linear_fit(
                 inputs.waveform, [m.label for m in chosen], t, T, Mf=inputs.Mf, chif=inputs.chif, K=K,
                 include_Mf=include_Mf, include_chif=include_chif, spherical_modes=inputs.spherical_modes,
-                t0_method=t0_method, mixing=mixing, seed=seed + i, progress_bar=False, **fit_kwargs,
+                t0_method=t0_method, mixing=mixing, seed=seed + i, progress_bar=False, t_peak=inputs.t_peak,
+                **fit_kwargs,
             )  # fmt: skip
         results.append(result)
     return results[0] if single else ModeContent(results)

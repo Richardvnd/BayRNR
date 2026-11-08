@@ -342,3 +342,26 @@ def test_gdw_recovered_at_any_start_time():
         assert np.allclose(res.amplitudes_at(0.0, samples=False), [0.5, 0.3j], atol=1e-8)
     with pytest.raises(NotImplementedError):
         bayrnr.fit(wf, [gdw], t0=0, K=1e-6, include_Mf=True, num_samples=0)
+
+
+def test_gdw_with_peak_away_from_zero(tmp_path):
+    """Data whose strain peak is at t = t_peak != 0 are fitted correctly when ``t_peak`` is given."""
+    t_peak = 7.0
+    times = np.arange(-20, 60, 0.1) + t_peak
+    s = (times - t_peak) / MF
+    gdw = bayrnr.parse_mode((2, 2, "GDWnews"))
+    w_p, _ = bayrnr.core.gdw_frequency(gdw, CHIF, 1.0)
+    h_gdw = np.exp(-1j * w_p * s - bayrnr.core.GDW["GDWnews"][2] * s**2 / 2)  # amplitude 1 at the peak
+    qnm = kerr.mu(2, 2, 2, 2, 0, 1, CHIF) * np.exp(-1j * kerr.omega(2, 2, 0, 1, CHIF, MF) * (times - t_peak))
+    wf = bayrnr.Waveform(times, {(2, 2): 0.5 * qnm + 0.3j * h_gdw}, Mf=MF, chif=CHIF, kind="news")
+    for t0 in (t_peak - 5.0, t_peak + 10.0):
+        res = bayrnr.fit(wf, [(2, 2, 0, 1), gdw], t0=t0, T=30, K=1e-6, num_samples=0, lite=True, t_peak=t_peak)
+        assert res.t_peak == t_peak
+        assert np.allclose(res.amplitudes_at("peak", samples=False), [0.5, 0.3j], atol=1e-8)
+        assert np.allclose(res.amplitudes_at(t_peak, samples=False), [0.5, 0.3j], atol=1e-8)
+    # Leaving t_peak at its default puts the Gaussian 7 M too early, and the fit no longer matches the data.
+    wrong = bayrnr.fit(wf, [(2, 2, 0, 1), gdw], t0=t_peak, T=30, K=1e-6, num_samples=0, lite=True)
+    assert not np.allclose(wrong.amplitudes_at(t_peak, samples=False), [0.5, 0.3j], atol=1e-3)
+    # t_peak survives saving and loading.
+    bayrnr.save(res, tmp_path / "fit.h5")
+    assert bayrnr.load(tmp_path / "fit.h5").t_peak == t_peak

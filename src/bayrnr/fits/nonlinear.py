@@ -312,6 +312,7 @@ def freefrequency(
     initialize: str = "optimize",
     seed: int = 0,
     progress_bar: bool = True,
+    t_peak: float = 0.0,
 ):
     """Fit one mode with a free complex frequency (and amplitude), alongside fixed-frequency ``modes``.
 
@@ -341,7 +342,7 @@ def freefrequency(
 
     Other parameters are as in :func:`bayrnr.fit`. Returns an :class:`MCMCResult` (list for several t0).
     """
-    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes)
+    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes, t_peak)
     target = parse_mode(free_mode)
     if not target.is_qnm:
         raise ValueError("free_mode must be a QNM label.")
@@ -458,6 +459,7 @@ def tail_fit(
     initialize: str = "optimize",
     seed: int = 0,
     progress_bar: bool = True,
+    t_peak: float = 0.0,
 ):
     """QNM fit plus a power-law tail in selected spherical modes, sampled with MCMC.
 
@@ -474,7 +476,7 @@ def tail_fit(
     ``nwalkers``, ``nsteps``, ``burn_in`` and ``initialize`` are as in :func:`freefrequency`; other parameters are as
     in :func:`bayrnr.fit`. Returns an :class:`MCMCResult`.
     """
-    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes)
+    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes, t_peak)
     modes = parse_modes(modes)
     single = isinstance(tail_modes[0], Integral)
     tails = [parse_spherical_mode(lm) for lm in ([tail_modes] if single else tail_modes)]

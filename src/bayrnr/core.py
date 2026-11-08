@@ -16,9 +16,9 @@ arrays per amplitude term (all with shape ``(S, P, N)``)::
 so the noise whitening (a triangular solve with the Cholesky factor of the covariance) is done once per analysis
 window and every model built from the same terms reuses it.
 
-A Gaussian direct wave (GDW, see :func:`gdw_frequency`) has E = exp(-i omega t - c (t0 t + t^2 / 2)) instead, with c
-its damping growth rate in data units (zero for every other term) and t0 the window start measured from the strain
-peak.
+A Gaussian direct wave (GDW, see :func:`gdw_frequency`) has E = exp(-i omega t - c (tau0 t + t^2 / 2)) instead, with c
+its damping growth rate in data units (zero for every other term) and tau0 = t0 - t_peak the window start measured
+from the strain peak. ``t_peak`` (default 0, i.e. data with t = 0 at the peak) is set per fit.
 """
 
 from __future__ import annotations
@@ -166,6 +166,7 @@ class Window:
     diagonal: bool
     covariance: jnp.ndarray | None  # (S, N) or (S, N, N), kept for the posterior predictive check
     t0: float = 0.0  # window start (t = times - t0)
+    t_peak: float = 0.0  # time of the strain peak on the data's clock (the GDW's reference time)
 
     @property
     def factor(self) -> float:
@@ -196,8 +197,11 @@ def _batched_cholesky(K):
     return jax.vmap(lambda k: cholesky(k, lower=True))(K)
 
 
-def make_window(waveform, spherical_modes, t0, T, t0_method, noise_model) -> Window:
-    """Slice the data to the analysis window and factorise the noise covariance."""
+def make_window(waveform, spherical_modes, t0, T, t0_method, noise_model, t_peak=0.0) -> Window:
+    """Slice the data to the analysis window and factorise the noise covariance.
+
+    ``t_peak`` is the time of the strain peak on the data's clock; only GDW terms depend on it.
+    """
     index = waveform.window(t0, T, t0_method)
     times = waveform.times[index]
     data = waveform.data_array(spherical_modes)[:, index]
@@ -230,6 +234,7 @@ def make_window(waveform, spherical_modes, t0, T, t0_method, noise_model) -> Win
         diagonal=bool(noise_model.diagonal),
         covariance=cov,
         t0=float(t0),
+        t_peak=float(t_peak),
     )
 
 
@@ -240,12 +245,13 @@ def make_window(waveform, spherical_modes, t0, T, t0_method, noise_model) -> Win
 
 def bases(window: Window, terms: Terms):
     """The basis arrays B0, B1, B2 of shape (S, P, N) of ``terms`` on ``window`` (see module docstring)."""
-    return _bases(window.t, window.t0, terms.omega, gdw_rate(terms), terms.mu, terms.dmu_dchi)
+    tau0 = window.t0 - window.t_peak  # window start measured from the strain peak
+    return _bases(window.t, tau0, terms.omega, gdw_rate(terms), terms.mu, terms.dmu_dchi)
 
 
 @jax.jit
-def _bases(t, t0, omega, c, mu, dmu):
-    E = jnp.exp(-1j * omega[:, None] * t[None, :] - c[:, None] * (t0 * t + t**2 / 2)[None, :])
+def _bases(t, tau0, omega, c, mu, dmu):
+    E = jnp.exp(-1j * omega[:, None] * t[None, :] - c[:, None] * (tau0 * t + t**2 / 2)[None, :])
     B0 = mu[:, :, None] * E[None]
     B1 = dmu[:, :, None] * E[None]
     B2 = B0 * t[None, None, :]

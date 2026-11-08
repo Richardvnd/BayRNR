@@ -137,6 +137,7 @@ class FitResult:
 
     def __init__(self, **kw):
         self.t0 = kw["t0"]
+        self.t_peak = float(kw.get("t_peak", 0.0))  # strain peak on the data's clock
         self.T = kw["T"]
         self.kind = kw.get("kind")
         self.terms = kw["terms"]
@@ -309,14 +310,21 @@ class FitResult:
         """Frequencies of every term for every sample, linearised in (chif, Mf) about the reference point."""
         return np.asarray(self.terms.linearised_omega(self.chif_samples, self.Mf_samples))
 
-    def amplitudes_at(self, t_ref: float, samples: bool = True) -> np.ndarray:
+    def amplitudes_at(self, t_ref, samples: bool = True) -> np.ndarray:
         """Complex amplitudes referred to time ``t_ref`` instead of ``t0``: ``C(t_ref) = C(t0) exp(-i w (t_ref - t0))``.
 
-        With ``t_ref = 0`` (the peak) this generalises the old ``decay_corrected`` option (which only corrected
-        the magnitude). Frequencies are linearised per sample when chif/Mf are free.
+        ``t_ref`` is on the data's clock, like ``t0``; ``t_ref="peak"`` means the strain peak, ``t_peak``. Referred
+        to the peak, this generalises the old ``decay_corrected`` option (which only corrected the magnitude).
+        GDW terms get their Gaussian factor ``exp(-c (tau0 dt + dt^2 / 2))`` with ``tau0 = t0 - t_peak``.
+        Frequencies are linearised per sample when chif/Mf are free.
         """
+        if isinstance(t_ref, str):
+            if t_ref != "peak":
+                raise ValueError(f"t_ref must be a time or 'peak' (got {t_ref!r}).")
+            t_ref = self.t_peak
         dt = t_ref - self.t0
-        gauss = np.exp(-core.gdw_rate(self.terms) * (self.t0 * dt + dt**2 / 2))  # 1 except for GDWs
+        tau0 = self.t0 - self.t_peak
+        gauss = np.exp(-core.gdw_rate(self.terms) * (tau0 * dt + dt**2 / 2))  # 1 except for GDWs
         if samples:
             omega = self.omega_samples()
             return self.amplitude_samples * np.exp(-1j * omega * dt) * gauss
