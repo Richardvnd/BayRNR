@@ -24,7 +24,7 @@ from scipy.interpolate import UnivariateSpline
 
 from ._config import cache_dir
 
-__all__ = ["omega", "domega_dchi", "mu", "dmu_dchi", "omega_horizon"]
+__all__ = ["omega", "domega_dchi", "mu", "dmu_dchi", "omega_horizon", "omega_light_ring", "domega_light_ring_dchi"]
 
 # (l, m, n) of the known multiplets (Cook & Zalutskiy). Both members are stored as n and n + 1.
 _MULTIPLETS = [(2, 0, 8), (2, 1, 8), (2, 2, 8)]
@@ -161,3 +161,28 @@ def omega_horizon(chif, Mf=1.0):
     """Angular velocity of the Kerr horizon (useful for custom-frequency modes)."""
     chif = np.asarray(chif)
     return chif / (2 * Mf * (1 + np.sqrt(1 - chif**2)))
+
+
+def omega_light_ring(m: int, chif, Mf=1.0):
+    r"""Light-ring frequency :math:`m \Omega_{\rm LR} - i \lambda` of the prograde equatorial photon orbit, over ``Mf``.
+
+    :math:`\Omega_{\rm LR}` is the orbital angular velocity and :math:`\lambda` the Lyapunov exponent (both in units of
+    ``1 / Mf`` before the division), as in arXiv:2610.25176. Used for the Gaussian direct wave (see
+    :func:`bayrnr.core.gdw_frequency`).
+    """
+    _check_spin(chif)
+    a = np.asarray(chif, dtype=float)
+    r = 2 * (1 + np.cos((2 / 3) * np.arccos(-a)))  # photon-orbit radius
+    b = (-2 * a + r * np.sqrt(a**2 + r**2 - 2 * r)) / (r - 2)
+    delta = r**2 - 2 * r + a**2
+    rpp = 2 * a**2 - 2 * b**2 + 12 * r**2
+    dt_dsigma = (a**2 * r + 2 * a**2 - 2 * a * b + r**3) / (r * delta)
+    return (m / (r**1.5 + a) - 1j * np.sqrt(rpp / (2 * r**4)) / dt_dsigma) / Mf
+
+
+def domega_light_ring_dchi(m: int, chif, Mf=1.0, step=1e-6):
+    """Derivative of :func:`omega_light_ring` with respect to the remnant spin (central difference; one-sided at 0)."""
+    a = np.asarray(chif, dtype=float)
+    lo = np.maximum(a - step, 0.0)
+    hi = a + step
+    return (omega_light_ring(m, hi, Mf) - omega_light_ring(m, lo, Mf)) / (hi - lo)

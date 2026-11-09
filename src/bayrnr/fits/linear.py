@@ -152,7 +152,7 @@ def fit(
         prescription set with :func:`bayrnr.set_mixing`.
     t_peak : float
         Time of the peak of the (2,2) strain on the data's clock (default 0, i.e. data with t = 0 at the peak).
-        Only Gaussian direct-wave terms (``"GDWnews"``/``"GDWstrain"``) depend on it.
+        Only Gaussian direct-wave terms (``"GDW"``) depend on it.
     refine_remnant : bool
         Linearise about the least-squares best-fit (Mf, chif) instead of the given values (slower).
     num_samples : int
