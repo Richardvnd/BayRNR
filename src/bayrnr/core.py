@@ -73,8 +73,9 @@ class Terms:
 
 
 # Gaussian direct-wave (GDW) constants (alpha, beta, gamma), calibrated by least squares on the (2,2) strain of the 114
-# non-precessing SXS runs of arXiv:2610.25176 (direct_waves_modelling/1_calibration.py).
-GDW = (0.8541, 0.7457, 0.00697)
+# non-precessing SXS runs of arXiv:2610.25176, windows t0 = -15, -10, -5, 0 M_f from the strain peak, T = 15 M_f
+# (direct_waves_modelling/0_calibration.py).
+GDW = (0.8584, 0.7328, 0.00778)
 
 
 def gdw_frequency(mode: Mode, chif: float, Mf: float):
