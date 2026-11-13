@@ -72,10 +72,13 @@ class Terms:
         return self.omega + self.domega_dchi * (chif - self.chif) + self.domega_dM * (Mf - self.Mf)
 
 
-# Gaussian direct-wave (GDW) constants (alpha, beta, gamma), calibrated by least squares on the (2,2) strain of the 114
-# non-precessing SXS runs of arXiv:2610.25176, windows t0 = -15, -10, -5, 0 M_f from the strain peak, T = 15 M_f
-# (direct_waves_modelling/0_calibration.py).
-GDW = (0.8584, 0.7328, 0.00778)
+# Gaussian direct-wave (GDW) constants (alpha, beta, gamma), calibrated by least squares on the (2,2) news of the 114
+# non-precessing SXS runs of arXiv:2610.25176, with (2,2,0), (2,2,1), their mirrors and (3,2,0), windows starting at
+# t0 = -15, -10, -5, 0 M_f from the (2,2) strain peak, T = 100 M_f. Each run is weighted by p(chi_f) / p_catalog(chi_f),
+# which maps the catalog's remnant-spin distribution onto a Gaussian of mean 0.69 (the equal-mass, non-spinning remnant)
+# and width 0.1 (direct_waves_modelling/archive/13_spin_weighting.py). For strain data the corresponding constants are
+# (0.8545, 0.6480, 0.00877).
+GDW = (0.8822, 0.6146, 0.00787)
 
 
 def gdw_frequency(mode: Mode, chif: float, Mf: float):
