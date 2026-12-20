@@ -31,6 +31,8 @@ def _row_key(mode):
         return (l, m), n, p == 1
     if mode.kind == "nonlinear":
         return mode.ell_m, 100, True
+    if mode.kind == "gdw":
+        return mode.ell_m, 300, True  # own key: string labels do not sort against custom-frequency floats
     return mode.ell_m, 200, True  # constants and custom frequencies
 
 
@@ -100,8 +102,8 @@ class ModeContent(list):
                    target=None) -> np.ndarray:  # fmt: skip
         """Quantiles of ``|C|`` of ``mode`` at every start time, shape (n_quantiles, n_t0); NaN where absent.
 
-        ``t_ref`` refers the amplitudes to a common time (e.g. ``t_ref=0``, the peak) instead of each fit's ``t0``,
-        so that values at different start times can be compared.
+        ``t_ref`` refers the amplitudes to a common time (a time on the data's clock, or ``"peak"`` for each fit's
+        ``t_peak``) instead of each fit's ``t0``, so that values at different start times can be compared.
         """
         q = np.atleast_1d(quantiles)
         out = np.full((len(q), len(self)), np.nan)
@@ -216,11 +218,12 @@ class ModeContent(list):
         ax.set_ylabel(r"Ringdown mode $(\ell, m, n)$")
         return ax
 
-    def plot_amplitudes(self, modes=None, t_ref: float | None = 0.0, ax=None, quantiles=(0.05, 0.5, 0.95),
+    def plot_amplitudes(self, modes=None, t_ref="peak", ax=None, quantiles=(0.05, 0.5, 0.95),
                         prior: int = 1, log: bool = True):  # fmt: skip
         """Amplitude of each mode against start time: median line and shaded band between the outer quantiles.
 
-        Amplitudes are referred to ``t_ref`` (default: the peak, t = 0), so a stable mode gives a flat line.
+        Amplitudes are referred to ``t_ref`` (default ``"peak"``, the strain peak ``t_peak`` of each fit), so a
+        stable mode gives a flat line.
         """
         import matplotlib.pyplot as plt
 
@@ -237,6 +240,7 @@ class ModeContent(list):
         if log:
             ax.set_yscale("log")
         ax.set_xlabel(r"Start time $t_0\ [M]$")
-        ax.set_ylabel(r"$|C|$" + ("" if t_ref is None else f" at $t = {t_ref:g}$"))
+        where = "" if t_ref is None else " at the peak" if t_ref == "peak" else f" at $t = {t_ref:g}$"
+        ax.set_ylabel(r"$|C|$" + where)
         ax.legend(fontsize=7, ncol=2)
         return ax

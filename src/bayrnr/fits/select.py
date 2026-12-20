@@ -86,7 +86,7 @@ def _next_candidates(current, candidates, n_included, candidate_type, n_max):
             parents_are_candidates = all(c in candidate_labels for c in mode.components)
             if not parents_are_candidates or all(c in current_labels for c in mode.components):
                 add(mode)
-        elif mode.kind in ("constant", "custom"):
+        elif mode.kind in ("constant", "custom", "gdw"):
             add(mode)
     return eligible
 
@@ -112,7 +112,7 @@ def _select_one(inputs, initial, candidates, t0, T, K, include_chif, include_Mf,
     # estimated from a least-squares fit with every initial and candidate mode.
     window, _ = window_for(inputs, terms_all, t0, T, t0_method, K)
     # Bases and their whitened versions for every mode are computed once and re-used by every trial model.
-    B_all = core.bases(window.t, terms_all.omega, terms_all.mu, terms_all.dmu_dchi)
+    B_all = core.bases(window, terms_all)
     W_all = tuple(np.asarray(window.whiten_bases(x)) for x in B_all)
     B_all = tuple(np.asarray(x) for x in B_all)
     Wd = window.whiten(window.data)
@@ -274,6 +274,7 @@ def select(
     final_fit: bool = True,
     seed: int = 0,
     progress_bar: bool = True,
+    t_peak: float = 0.0,
     **fit_kwargs,
 ):
     """Build up the mode content of the model one mode at a time, keeping modes that are significant.
@@ -317,7 +318,7 @@ def select(
     Other parameters are as in :func:`bayrnr.fit`. Returns a :class:`SelectResult`, or for an array of t0 a
     :class:`bayrnr.ModeContent` (a list of SelectResult with summaries and the mode-content plot).
     """
-    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes)
+    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes, t_peak)
     initial = parse_modes(modes)
     candidates = parse_modes(candidate_modes)
     if not candidates:
@@ -340,7 +341,8 @@ def select(
             result.fit = linear_fit(
                 inputs.waveform, [m.label for m in chosen], t, T, Mf=inputs.Mf, chif=inputs.chif, K=K,
                 include_Mf=include_Mf, include_chif=include_chif, spherical_modes=inputs.spherical_modes,
-                t0_method=t0_method, mixing=mixing, seed=seed + i, progress_bar=False, **fit_kwargs,
+                t0_method=t0_method, mixing=mixing, seed=seed + i, progress_bar=False, t_peak=inputs.t_peak,
+                **fit_kwargs,
             )  # fmt: skip
         results.append(result)
     return results[0] if single else ModeContent(results)

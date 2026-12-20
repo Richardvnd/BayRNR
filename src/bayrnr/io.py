@@ -36,9 +36,9 @@ _FORMAT = 1
 
 
 _FIT_FIELDS = (
-    "t0", "T", "kind", "spherical_modes", "param_names", "include_chif", "include_Mf", "chif_ref", "Mf_ref", "times",
-    "data", "reference_params", "reference_amplitudes", "fisher", "b", "mean", "covariance", "samples", "model",
-    "model_nonlinear", "xi2", "xi2_reference", "p_values", "mixing", "chi2_reference", "extra",
+    "t0", "t_peak", "T", "kind", "spherical_modes", "param_names", "include_chif", "include_Mf", "chif_ref", "Mf_ref",
+    "times", "data", "reference_params", "reference_amplitudes", "fisher", "b", "mean", "covariance", "samples",
+    "model", "model_nonlinear", "xi2", "xi2_reference", "p_values", "mixing", "chi2_reference", "extra",
 )  # fmt: skip
 
 

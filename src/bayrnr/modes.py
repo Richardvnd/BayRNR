@@ -1,6 +1,6 @@
 """Parsing and validation of mode labels.
 
-BayRNR understands four kinds of "mode" (i.e. a single complex-amplitude term in the ringdown model):
+BayRNR understands five kinds of "mode" (i.e. a single complex-amplitude term in the ringdown model):
 
 ==================  ================================  =============================================================
 Kind                Label                             Meaning
@@ -10,6 +10,9 @@ quadratic QNM       ``(l1, m1, n1, p1, l2, m2, n2, p2)``  frequency ``w1 + w2`` 
 cubic QNM           12 integers (three linear labels)  frequency ``w1 + w2 + w3``
 constant            ``(l, m)``                        a constant offset in the ``(l, m)`` spherical mode
 custom frequency    ``(l, m, Re(w), Im(w))``          a damped sinusoid with a user-chosen fixed frequency,
+                                                      appearing only in the ``(l, m)`` spherical mode
+Gaussian direct     ``(l, m, "GDWnews")`` or          the Gaussian direct wave (GDW) with constants calibrated on the
+wave                ``(l, m, "GDWstrain")``           news or the strain (see :func:`bayrnr.core.gdw_frequency`),
                                                       appearing only in the ``(l, m)`` spherical mode
 ==================  ================================  =============================================================
 
@@ -39,7 +42,7 @@ class Mode:
     """A parsed mode label. Create these with :func:`parse_mode` rather than directly."""
 
     label: tuple
-    kind: str  # "qnm", "nonlinear", "constant" or "custom"
+    kind: str  # "qnm", "nonlinear", "constant", "custom" or "gdw"
     components: tuple = ()  # the linear QNMs (l, m, n, p) making up a (non)linear QNM
     custom_omega: complex | None = None
 
@@ -51,7 +54,7 @@ class Mode:
     @property
     def ell_m(self) -> tuple[int, int]:
         """The ``(l, m)`` the mode naturally belongs to (summed over components for nonlinear QNMs)."""
-        if self.kind in ("constant", "custom"):
+        if self.kind in ("constant", "custom", "gdw"):
             return self.label[0], self.label[1]
         return sum(c[0] for c in self.components), sum(c[1] for c in self.components)
 
@@ -62,6 +65,8 @@ class Mode:
     def __str__(self) -> str:
         if self.kind == "constant":
             return f"const({self.label[0]},{self.label[1]})"
+        if self.kind == "gdw":
+            return f"{self.label[2]}({self.label[0]},{self.label[1]})"
         if self.kind == "custom":
             w = self.custom_omega
             return f"custom({self.label[0]},{self.label[1]};{w.real:g}{w.imag:+g}i)"
@@ -128,14 +133,16 @@ def parse_mode(mode) -> Mode:
         return Mode(label=label, kind="qnm" if len(components) == 1 else "nonlinear", components=components)
 
     if len(mode) == 3 and isinstance(mode[2], str):
-        raise ValueError(
-            f"Mode label {mode!r}: direct-wave/experimental string labels are not supported. "
-            "Use a custom frequency (l, m, Re(omega), Im(omega)) instead."
-        )
+        l, m, name = mode
+        if name not in ("GDWnews", "GDWstrain") or not (_is_int(l) and _is_int(m)) or l < 2 or abs(m) > l:
+            raise ValueError(f"Mode label {mode!r}: the only string labels are the Gaussian direct waves "
+                             "(l, m, \"GDWnews\") and (l, m, \"GDWstrain\").")
+        return Mode(label=(int(l), int(m), name), kind="gdw")
 
     raise ValueError(
         f"Cannot interpret {mode!r} as a mode label. Expected (l, m, n, p) for a QNM, 8 or 12 integers for a "
-        "quadratic or cubic QNM, (l, m) for a constant, or (l, m, Re(omega), Im(omega)) for a custom frequency."
+        "quadratic or cubic QNM, (l, m) for a constant, (l, m, Re(omega), Im(omega)) for a custom frequency, or "
+        "(l, m, \"GDWnews\") or (l, m, \"GDWstrain\") for the Gaussian direct wave."
     )
 
 

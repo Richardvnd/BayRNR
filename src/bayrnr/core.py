@@ -15,6 +15,10 @@ arrays per amplitude term (all with shape ``(S, P, N)``)::
 
 so the noise whitening (a triangular solve with the Cholesky factor of the covariance) is done once per analysis
 window and every model built from the same terms reuses it.
+
+A Gaussian direct wave (GDW, see :func:`gdw_frequency`) has E = exp(-i omega t - c (tau0 t + t^2 / 2)) instead, with c
+its damping growth rate in data units (zero for every other term) and tau0 = t0 - t_peak the window start measured
+from the strain peak. ``t_peak`` (default 0, i.e. data with t = 0 at the peak) is set per fit.
 """
 
 from __future__ import annotations
@@ -68,12 +72,34 @@ class Terms:
         return self.omega + self.domega_dchi * (chif - self.chif) + self.domega_dM * (Mf - self.Mf)
 
 
+# Gaussian direct-wave (GDW) constants (A, B, C) for each label, calibrated by least squares on the (2,2) mode of 12
+# aligned SXS runs (direct_waves_modelling/1_calibration.py).
+GDW = {"GDWnews": (0.914, 1.525, 0.0057), "GDWstrain": (0.891, 1.627, 0.0071)}
+
+
+def gdw_frequency(mode: Mode, chif: float, Mf: float):
+    """``(omega_p, d omega_p / d chif)`` of a GDW in ``(l, m)``: A Re w - i B gamma of the (l, m, 0) QNM.
+    With s = t / Mf from the strain peak, the term is exp(-i Mf omega_p s - C s^2 / 2)."""
+    A, B, _ = GDW[mode.label[2]]
+    ell, m = mode.ell_m
+    w, dw = kerr.omega(ell, m, 0, 1, chif, Mf), kerr.domega_dchi(ell, m, 0, 1, chif, Mf)
+    return complex(A * w.real + 1j * B * w.imag), complex(A * dw.real + 1j * B * dw.imag)
+
+
+def gdw_rate(terms) -> np.ndarray:
+    """(P,) damping growth rate c of each term in data units: C / Mf^2 for a GDW, 0 otherwise."""
+    return np.array([GDW[m.label[2]][2] / terms.Mf**2 if m.kind == "gdw" else 0.0 for m in terms.modes])
+
+
 def mode_frequency(mode: Mode, chif: float, Mf: float):
     """``(omega, d omega / d chif, d omega / d Mf)`` of a mode."""
     if mode.kind == "constant":
         return 0j, 0j, 0j
     if mode.kind == "custom":
         return mode.custom_omega, 0j, 0j
+    if mode.kind == "gdw":
+        w, dw = gdw_frequency(mode, chif, Mf)
+        return w, dw, -w / Mf
     w = sum(kerr.omega(*c, chif, Mf) for c in mode.components)
     dw = sum(kerr.domega_dchi(*c, chif, Mf) for c in mode.components)
     return complex(w), complex(dw), complex(-w / Mf)
@@ -139,6 +165,8 @@ class Window:
     noise: jnp.ndarray  # (S, N) variances if diagonal, else (S, N, N) Cholesky factors
     diagonal: bool
     covariance: jnp.ndarray | None  # (S, N) or (S, N, N), kept for the posterior predictive check
+    t0: float = 0.0  # window start (t = times - t0)
+    t_peak: float = 0.0  # time of the strain peak on the data's clock (the GDW's reference time)
 
     @property
     def factor(self) -> float:
@@ -169,8 +197,11 @@ def _batched_cholesky(K):
     return jax.vmap(lambda k: cholesky(k, lower=True))(K)
 
 
-def make_window(waveform, spherical_modes, t0, T, t0_method, noise_model) -> Window:
-    """Slice the data to the analysis window and factorise the noise covariance."""
+def make_window(waveform, spherical_modes, t0, T, t0_method, noise_model, t_peak=0.0) -> Window:
+    """Slice the data to the analysis window and factorise the noise covariance.
+
+    ``t_peak`` is the time of the strain peak on the data's clock; only GDW terms depend on it.
+    """
     index = waveform.window(t0, T, t0_method)
     times = waveform.times[index]
     data = waveform.data_array(spherical_modes)[:, index]
@@ -202,6 +233,8 @@ def make_window(waveform, spherical_modes, t0, T, t0_method, noise_model) -> Win
         noise=noise,
         diagonal=bool(noise_model.diagonal),
         covariance=cov,
+        t0=float(t0),
+        t_peak=float(t_peak),
     )
 
 
@@ -210,10 +243,15 @@ def make_window(waveform, spherical_modes, t0, T, t0_method, noise_model) -> Win
 # ----------------------------------------------------------------------------------------------------------------------
 
 
+def bases(window: Window, terms: Terms):
+    """The basis arrays B0, B1, B2 of shape (S, P, N) of ``terms`` on ``window`` (see module docstring)."""
+    tau0 = window.t0 - window.t_peak  # window start measured from the strain peak
+    return _bases(window.t, tau0, terms.omega, gdw_rate(terms), terms.mu, terms.dmu_dchi)
+
+
 @jax.jit
-def bases(t, omega, mu, dmu):
-    """The basis arrays B0, B1, B2 of shape (S, P, N) (see module docstring)."""
-    E = jnp.exp(-1j * omega[:, None] * t[None, :])
+def _bases(t, tau0, omega, c, mu, dmu):
+    E = jnp.exp(-1j * omega[:, None] * t[None, :] - c[:, None] * (tau0 * t + t**2 / 2)[None, :])
     B0 = mu[:, :, None] * E[None]
     B1 = dmu[:, :, None] * E[None]
     B2 = B0 * t[None, None, :]

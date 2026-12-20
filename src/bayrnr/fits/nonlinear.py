@@ -312,6 +312,7 @@ def freefrequency(
     initialize: str = "optimize",
     seed: int = 0,
     progress_bar: bool = True,
+    t_peak: float = 0.0,
 ):
     """Fit one mode with a free complex frequency (and amplitude), alongside fixed-frequency ``modes``.
 
@@ -341,7 +342,7 @@ def freefrequency(
 
     Other parameters are as in :func:`bayrnr.fit`. Returns an :class:`MCMCResult` (list for several t0).
     """
-    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes)
+    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes, t_peak)
     target = parse_mode(free_mode)
     if not target.is_qnm:
         raise ValueError("free_mode must be a QNM label.")
@@ -378,15 +379,16 @@ def _freefrequency_one(inputs, target, modes, t0, T, K, include_chif, include_Mf
     data = np.asarray(window.data)
     if free_mixing:
         guesses = []
+        B0 = np.asarray(core.bases(window, terms)[0])
         for s in range(S):
-            cols = [np.exp(-1j * omega0 * t)] + [np.exp(-1j * w * t) for w in terms.omega]
+            cols = [np.exp(-1j * omega0 * t)] + list(B0[s])
             C, *_ = np.linalg.lstsq(np.array(cols).T, data[s], rcond=None)
             guesses.append(C[0])
         names_re = [f"Re A({l},{m})" for l, m in inputs.spherical_modes]
         names_im = [f"Im A({l},{m})" for l, m in inputs.spherical_modes]
     else:
         full = core.build_terms([target] + modes, inputs.spherical_modes, inputs.chif, inputs.Mf, mixing)
-        B0 = core.bases(window.t, full.omega, full.mu, full.dmu_dchi)[0]
+        B0 = core.bases(window, full)[0]
         guesses = [core.least_squares_amplitudes(B0, data)[0]]
         names_re, names_im = ["Re A"], ["Im A"]
 
@@ -457,6 +459,7 @@ def tail_fit(
     initialize: str = "optimize",
     seed: int = 0,
     progress_bar: bool = True,
+    t_peak: float = 0.0,
 ):
     """QNM fit plus a power-law tail in selected spherical modes, sampled with MCMC.
 
@@ -473,7 +476,7 @@ def tail_fit(
     ``nwalkers``, ``nsteps``, ``burn_in`` and ``initialize`` are as in :func:`freefrequency`; other parameters are as
     in :func:`bayrnr.fit`. Returns an :class:`MCMCResult`.
     """
-    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes)
+    inputs = resolve_inputs(data, times, Mf, chif, kind, spherical_modes, t_peak)
     modes = parse_modes(modes)
     single = isinstance(tail_modes[0], Integral)
     tails = [parse_spherical_mode(lm) for lm in ([tail_modes] if single else tail_modes)]
