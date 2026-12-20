@@ -72,23 +72,28 @@ class Terms:
         return self.omega + self.domega_dchi * (chif - self.chif) + self.domega_dM * (Mf - self.Mf)
 
 
-# Gaussian direct-wave (GDW) constants (A, B, C) for each label, calibrated by least squares on the (2,2) mode of 12
-# aligned SXS runs (direct_waves_modelling/1_calibration.py).
-GDW = {"GDWnews": (0.914, 1.525, 0.0057), "GDWstrain": (0.891, 1.627, 0.0071)}
+# Gaussian direct-wave (GDW) constants (alpha, beta, gamma), calibrated by least squares on the (2,2) news of the 114
+# non-precessing SXS runs of arXiv:2610.25176, with (2,2,0), (2,2,1), their mirrors and (3,2,0), windows starting at
+# t0 = -15, -10, -5, 0 M_f from the (2,2) strain peak, T = 100 M_f. Each run is weighted by p(chi_f) / p_catalog(chi_f),
+# which maps the catalog's remnant-spin distribution onto a Gaussian of mean 0.69 (the equal-mass, non-spinning remnant)
+# and width 0.1 (direct_waves_modelling/archive/13_spin_weighting.py). For strain data the corresponding constants are
+# (0.8545, 0.6480, 0.00877).
+GDW = (0.8822, 0.6146, 0.00787)
 
 
 def gdw_frequency(mode: Mode, chif: float, Mf: float):
-    """``(omega_p, d omega_p / d chif)`` of a GDW in ``(l, m)``: A Re w - i B gamma of the (l, m, 0) QNM.
-    With s = t / Mf from the strain peak, the term is exp(-i Mf omega_p s - C s^2 / 2)."""
-    A, B, _ = GDW[mode.label[2]]
-    ell, m = mode.ell_m
-    w, dw = kerr.omega(ell, m, 0, 1, chif, Mf), kerr.domega_dchi(ell, m, 0, 1, chif, Mf)
-    return complex(A * w.real + 1j * B * w.imag), complex(A * dw.real + 1j * B * dw.imag)
+    """``(omega_p, d omega_p / d chif)`` of a GDW in ``(l, m)``: alpha m Omega_LR - i beta lambda, with Omega_LR and
+    lambda the angular velocity and Lyapunov exponent of the prograde light ring (:func:`bayrnr.kerr.omega_light_ring`).
+    With s = t / Mf from the strain peak, the term is exp(-i Mf omega_p s - gamma s^2 / 2)."""
+    alpha, beta, _ = GDW
+    _, m = mode.ell_m
+    w, dw = kerr.omega_light_ring(m, chif, Mf), kerr.domega_light_ring_dchi(m, chif, Mf)
+    return complex(alpha * w.real + 1j * beta * w.imag), complex(alpha * dw.real + 1j * beta * dw.imag)
 
 
 def gdw_rate(terms) -> np.ndarray:
-    """(P,) damping growth rate c of each term in data units: C / Mf^2 for a GDW, 0 otherwise."""
-    return np.array([GDW[m.label[2]][2] / terms.Mf**2 if m.kind == "gdw" else 0.0 for m in terms.modes])
+    """(P,) damping growth rate c of each term in data units: gamma / Mf^2 for a GDW, 0 otherwise."""
+    return np.array([GDW[2] / terms.Mf**2 if m.kind == "gdw" else 0.0 for m in terms.modes])
 
 
 def mode_frequency(mode: Mode, chif: float, Mf: float):

@@ -11,9 +11,10 @@ cubic QNM           12 integers (three linear labels)  frequency ``w1 + w2 + w3`
 constant            ``(l, m)``                        a constant offset in the ``(l, m)`` spherical mode
 custom frequency    ``(l, m, Re(w), Im(w))``          a damped sinusoid with a user-chosen fixed frequency,
                                                       appearing only in the ``(l, m)`` spherical mode
-Gaussian direct     ``(l, m, "GDWnews")`` or          the Gaussian direct wave (GDW) with constants calibrated on the
-wave                ``(l, m, "GDWstrain")``           news or the strain (see :func:`bayrnr.core.gdw_frequency`),
-                                                      appearing only in the ``(l, m)`` spherical mode
+Gaussian direct     ``(l, m, "GDW")``                 the Gaussian direct wave (GDW): the light-ring frequency with a
+wave                                                  Gaussian envelope about the strain peak, calibrated on the strain
+                                                      (see :func:`bayrnr.core.gdw_frequency`), appearing only in the
+                                                      ``(l, m)`` spherical mode
 ==================  ================================  =============================================================
 
 Custom frequencies are distinguished from linear QNMs by type: the last two entries must be floats
@@ -134,15 +135,14 @@ def parse_mode(mode) -> Mode:
 
     if len(mode) == 3 and isinstance(mode[2], str):
         l, m, name = mode
-        if name not in ("GDWnews", "GDWstrain") or not (_is_int(l) and _is_int(m)) or l < 2 or abs(m) > l:
-            raise ValueError(f"Mode label {mode!r}: the only string labels are the Gaussian direct waves "
-                             "(l, m, \"GDWnews\") and (l, m, \"GDWstrain\").")
+        if name != "GDW" or not (_is_int(l) and _is_int(m)) or l < 2 or abs(m) > l:
+            raise ValueError(f"Mode label {mode!r}: the only string label is the Gaussian direct wave (l, m, \"GDW\").")
         return Mode(label=(int(l), int(m), name), kind="gdw")
 
     raise ValueError(
         f"Cannot interpret {mode!r} as a mode label. Expected (l, m, n, p) for a QNM, 8 or 12 integers for a "
         "quadratic or cubic QNM, (l, m) for a constant, (l, m, Re(omega), Im(omega)) for a custom frequency, or "
-        "(l, m, \"GDWnews\") or (l, m, \"GDWstrain\") for the Gaussian direct wave."
+        "(l, m, \"GDW\") for the Gaussian direct wave."
     )
 
 
